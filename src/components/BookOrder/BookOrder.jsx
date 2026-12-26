@@ -1,12 +1,14 @@
 import { useState } from 'react';
 import Button from '../../ui/Button.jsx';
 import Card from '../../ui/Card.jsx';
-import Row from '../../ui/Row.jsx';
 
 import BookCard from './BookCard.jsx';
 import DeliveryOptions from './DeliveryOptions.jsx';
-import GiftSection from './GiftSection.jsx';
-import OrderSummary from './OrderSummary.jsx';
+
+const PICKUP_POINTS = ['ул. Республики, 7', 'ул. Пермякова, 1', 'ул. 50 лет Октября, 45'];
+
+const HARD_SURCHARGE = 200;
+const GIFT_WRAP_PRICE = 100;
 
 const initialBooks = [
   { id: 1, title: 'Дюна', author: 'Фрэнк Герберт', price: 900, qty: 0, type: 'paper', cover: 'soft' },
@@ -14,57 +16,74 @@ const initialBooks = [
   { id: 3, title: 'Атомные привычки', author: 'Джеймс Клир', price: 650, qty: 0, type: 'paper', cover: 'soft' },
 ];
 
-const initialDelivery = { method: 'pickup', point: 'ул. Республики, 7', address: '', giftWrap: false };
+const initialOrder = () => ({
+  books: initialBooks.map((book) => ({ ...book })),
+  delivery: { method: 'pickup', point: PICKUP_POINTS[0], address: '', giftWrap: false },
+  isGift: false,
+  giftNote: '',
+});
 
-const HARD_SURCHARGE = 200;
-const GIFT_WRAP_PRICE = 100;
+const bookSum = (book) =>
+  book.qty *
+  (book.price + (book.type === 'paper' && book.cover === 'hard' ? HARD_SURCHARGE : 0));
+
+const booksCount = (books) => books.reduce((sum, book) => sum + book.qty, 0);
+
+const booksTotal = (books) => books.reduce((sum, book) => sum + bookSum(book), 0);
+
+const countOptions = (books) => books.filter((book) => book.qty > 0).length;
+
+const wrapPrice = (delivery) =>
+  delivery.method === 'courier' && delivery.giftWrap ? GIFT_WRAP_PRICE : 0;
+
+const orderTotal = (order) => booksTotal(order.books) + wrapPrice(order.delivery);
+
+const Summary = ({ order, onSubmit, onReset }) => {
+  const qty = booksCount(order.books);
+  const total = orderTotal(order);
+
+  return (
+    <section className="flex items-center gap-4 rounded-xl border border-slate-200 bg-white p-4">
+      <p className="text-sm">
+        Товаров: <b>{qty}</b>· Итого: <b>{total} ₽</b>
+      </p>
+      <div className="ml-auto flex gap-2">
+        <Button disabled={qty === 0} onClick={onSubmit}>
+          Отправить заказ
+        </Button>
+        <Button variant="secondary" onClick={onReset}>
+          Сбросить всё
+        </Button>
+      </div>
+    </section>
+  );
+};
 
 const BookOrder = () => {
-  const [books, setBooks] = useState(initialBooks);
-  const [delivery, setDelivery] = useState(initialDelivery);
-  const [isGift, setIsGift] = useState(false);
-  const [giftNote, setGiftNote] = useState('');
+  const [order, setOrder] = useState(initialOrder);
   const [sent, setSent] = useState(false);
 
-  const patchBook = (id, patch) => {
-    setBooks((prev) => prev.map((book) => (book.id === id ? { ...book, ...patch } : book)));
+  const patchBook = (id, patch) =>
+  setOrder((prev) => ({
+    ...prev,
+    books: prev.books.map((book) =>
+      book.id === id ? { ...book, ...patch } : book
+    ),
+  }));
+
+  const patchDelivery = (patch) =>
+  setOrder((prev) => ({
+    ...prev,
+    delivery: { ...prev.delivery, ...patch },
+  }));
+
+  const updateOrder = () => {
+    setOrder(initialOrder());
     setSent(false);
   };
 
-  const patchDelivery = (patch) => {
-    setDelivery((prev) => ({ ...prev, ...patch }));
-    setSent(false);
-  };
-
-  const patchGift = (patch) => {
-    if ('isGift' in patch) setIsGift(patch.isGift);
-    if ('giftNote' in patch) setGiftNote(patch.giftNote);
-    setSent(false);
-  };
-
-  const handleReset = () => {
-    setBooks(initialBooks.map((book) => ({ ...book })));
-    setDelivery(initialDelivery);
-    setIsGift(false);
-    setGiftNote('');
-    setSent(false);
-  };
-
-  const handleSubmit = (event) => {
-    event.preventDefault();
-    setSent(true);
-  };
-
-  const booksCount = books.reduce((sum, book) => sum + book.qty, 0);
-  const total =
-    books.reduce((sum, book) => {
-      if (book.qty === 0) return sum;
-      const surcharge = book.type === 'paper' && book.cover === 'hard' ? HARD_SURCHARGE : 0;
-      return sum + book.qty * (book.price + surcharge);
-    }, 0) + (delivery.method === 'courier' && delivery.giftWrap ? GIFT_WRAP_PRICE : 0);
-
-  const order = {
-    books: books
+  const buildPayload = () => ({
+    books: order.books
       .filter((book) => book.qty > 0)
       .map((book) => ({
         title: book.title,
@@ -73,19 +92,23 @@ const BookOrder = () => {
         ...(book.type === 'paper' ? { cover: book.cover } : {}),
       })),
     delivery:
-      delivery.method === 'courier'
-        ? { method: 'courier', address: delivery.address, giftWrap: delivery.giftWrap }
-        : { method: 'pickup', point: delivery.point },
-    ...(isGift ? { gift: { note: giftNote } } : {}),
-    total,
-  };
+      order.delivery.method === 'courier'
+        ? { method: 'courier', address: order.delivery.address, giftWrap: order.delivery.giftWrap, giftNote: order.delivery.giftNote }
+        : { method: 'pickup', point: order.delivery.point },
+    ...(order.isGift ? { gift: { note: order.giftNote } } : {}),
+    total: orderTotal(order),
+  });
 
   return (
     <Card>
-      <form className="flex flex-col gap-4" onSubmit={handleSubmit}>
-        <ul className="flex flex-col gap-2">
-          {books.map((book) => (
-            <BookCard key={book.id} book={book} onChange={(patch) => patchBook(book.id, patch)} />
+        <ul className="flex flex-col gap-3">
+          {order.books.map((book, index) => (
+            <BookCard
+              key={book.id}
+              book={book}
+              initial={initialBooks[index]}
+              onChange={(patch) => patchBook(book.id, patch)}
+            />
           ))}
         </ul>
 
@@ -93,28 +116,20 @@ const BookOrder = () => {
           <h3 className="text-xs font-semibold uppercase tracking-wider text-slate-400">
             Способ получения
           </h3>
-          <DeliveryOptions delivery={delivery} onChange={patchDelivery} />
+          <DeliveryOptions delivery={order.delivery} onChange={patchDelivery} />
         </section>
 
-        <GiftSection isGift={isGift} giftNote={giftNote} onChange={patchGift} />
+        <Summary
+          order={order}
+          onSubmit={() => setSent(true)}
+          onReset={updateOrder}
+        />
 
-        <OrderSummary booksCount={booksCount} total={total} />
-
-        <Row className="justify-between">
-          <Button size="sm" variant="secondary" type="button" onClick={handleReset}>
-            Сбросить
-          </Button>
-          <Button size="sm" variant="primary" type="submit" disabled={booksCount === 0}>
-            Оформить заказ
-          </Button>
-        </Row>
-      </form>
-
-      {sent && (
-        <pre className="mt-4 overflow-x-auto rounded-lg bg-slate-100 p-3 text-xs">
-          {JSON.stringify(order, null, 2)}
-        </pre>
-      )}
+        {sent && (
+          <pre className="mt-4 overflow-auto rounded-xl bg-slate-900 p-4 font-[monospace] text-xs leading-5 text-white">
+            {JSON.stringify(buildPayload(), null, 2)}
+          </pre>
+        )}
     </Card>
   );
 };

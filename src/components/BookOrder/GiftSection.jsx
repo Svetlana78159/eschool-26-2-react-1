@@ -1,15 +1,4 @@
-const GiftSection = ({ isGift, giftNote, onChange }) => (
-  <div className="gif-sec">
-    <label className="ch-box">
-      <input
-        type="checkbox"
-        checked={isGift}
-        onChange={(event) => onChange({ isGift: event.target.checked })}
-      />
-      <span>Это подарок</span>
-    </label>
-
-    {isGift && (
+const GiftSection = ({giftNote, onChange }) => (
       <label className="flex flex-col gap-1">
         <p className="text-slate-500">Подпись на открытке</p>
         <textarea
@@ -20,8 +9,6 @@ const GiftSection = ({ isGift, giftNote, onChange }) => (
           onChange={(event) => onChange({ giftNote: event.target.value })}
         />
       </label>
-    )}
-  </div>
 );
 
 export default GiftSection;

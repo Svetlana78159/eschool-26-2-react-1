@@ -1,12 +1,12 @@
-export default function Card(props) {
+export default function Card(cards) {
   return (
     <div
       className="card"
-      style={{ backgroundColor: props.backgroundColor }}
+      style={{ backgroundColor: cards.backgroundColor }}
     >
-      <h3>{props.title}</h3>
-      {props.description && <p>{props.description}</p>}
-      {props.children}
+      <h3>{cards.title}</h3>
+      {cards.description && <p>{cards.description}</p>}
+      {cards.children}
     </div>
   );
 }

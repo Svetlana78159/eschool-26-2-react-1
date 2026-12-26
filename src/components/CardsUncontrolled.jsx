@@ -17,7 +17,7 @@ export default function CardsUncontrolled() {
 
   const clear = () => {
     setQuery('');
-    inputRef.current.value = '';
+    uncontrolledRef.current.value = '';
     uncontrolledRef.current.value = null;
   };
 
@@ -27,7 +27,7 @@ export default function CardsUncontrolled() {
       <div className="row">
         <input
           className="input"
-          ref={inputRef}
+          ref={uncontrolledRef}
           onChange={(event) => setQuery(event.target.value)}
           placeholder="Поиск по карточкам..."
         />

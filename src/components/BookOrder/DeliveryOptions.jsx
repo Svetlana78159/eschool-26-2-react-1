@@ -1,7 +1,8 @@
 import Button from '../../ui/Button.jsx';
 import Row from '../../ui/Row.jsx';
+import GiftSection from './GiftSection.jsx';
 
-const POINTS = ['ул. Республики, 7', 'ул. Герцена, 16', 'ул. Мельникайте, 106'];
+const POINTS = ['ул. Республики, 90', 'ул.  Немцова, 106', 'ул. Ленина, 1'];
 
 const DeliveryOptions = ({ delivery, onChange }) => (
   <div className="flex flex-col gap-3 text-sm">
@@ -58,6 +59,8 @@ const DeliveryOptions = ({ delivery, onChange }) => (
           />
           <span>Подарочная упаковка (+100 ₽)</span>
         </label>
+         {/* Ветвление: подпись на открытке появляется только для подарка */}
+      {delivery.giftWrap && <GiftSection onChange={onChange} />}
       </>
     )}
   </div>
